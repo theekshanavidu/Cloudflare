@@ -1,0 +1,344 @@
+/* ============================================================================
+ * 🎄 CHRISTMAS THEME STYLES (Self-Contained & Easy to Remove)
+ * To remove: delete `src/christmas/` and remove the import/calls in `src/main.js`.
+ * ============================================================================ */
+
+/* --- 1. Falling Snow Canvas --- */
+#christmas-snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 45;
+    transition: opacity 0.4s ease;
+}
+
+body.chat-fullscreen-mode #christmas-snow-canvas,
+body.xmas-lesson-focus #christmas-snow-canvas {
+    opacity: 0.2 !important;
+}
+
+body.xmas-animations-paused #christmas-snow-canvas {
+    opacity: 0 !important;
+}
+
+/* --- 2. Subtle Header Christmas Vibe & Fairy Lights --- */
+body.christmas-theme-active #app-header {
+    border-bottom: 1px solid rgba(16, 185, 129, 0.22);
+    box-shadow: 0 4px 24px -4px rgba(16, 185, 129, 0.12), 0 1px 0 rgba(239, 68, 68, 0.14);
+}
+
+#xmas-header-lights {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 10px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 24px;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+}
+
+body.chat-fullscreen-mode #xmas-header-lights {
+    display: none !important;
+}
+
+.xmas-bulb {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    opacity: 0.65;
+    animation: xmas-twinkle 2.6s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+.xmas-bulb--red {
+    background: #f87171;
+    box-shadow: 0 0 6px 1px rgba(248, 113, 113, 0.65);
+}
+
+.xmas-bulb--green {
+    background: #34d399;
+    box-shadow: 0 0 6px 1px rgba(52, 211, 153, 0.65);
+}
+
+.xmas-bulb--gold {
+    background: #fbbf24;
+    box-shadow: 0 0 6px 1px rgba(251, 191, 36, 0.65);
+}
+
+.xmas-bulb--cyan {
+    background: #38bdf8;
+    box-shadow: 0 0 6px 1px rgba(56, 189, 248, 0.65);
+}
+
+@keyframes xmas-twinkle {
+    0%, 100% { opacity: 0.32; transform: scale(0.88); }
+    50% { opacity: 0.9; transform: scale(1.18); }
+}
+
+/* --- 3. Subtle Frosted Glass Accents on Cards --- */
+body.christmas-theme-active .smart-card {
+    border-top-color: rgba(226, 232, 240, 0.22);
+    box-shadow:
+        0 4px 12px -2px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="light"] body.christmas-theme-active .smart-card,
+html[data-theme="light"] body.christmas-theme-active .smart-card {
+    border-top-color: rgba(14, 165, 233, 0.22);
+    box-shadow:
+        0 6px 18px -4px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
+}
+
+body.christmas-theme-active #top-route-progress-bar {
+    background: linear-gradient(90deg, #10b981, #e2e8f0, #ef4444, #fbbf24) !important;
+}
+
+/* --- 4. Santa Hats on Logos & Nice Headings --- */
+.xmas-logo-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.xmas-hat-logo {
+    position: absolute;
+    top: -12px;
+    left: -9px;
+    width: 28px;
+    height: 25px;
+    transform: rotate(-18deg);
+    pointer-events: none;
+    z-index: 25;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+.xmas-char-hat-wrap {
+    position: relative;
+    display: inline-block;
+    line-height: inherit;
+}
+
+.xmas-hat-text {
+    position: absolute;
+    top: -0.52em;
+    left: -0.28em;
+    width: 0.92em;
+    height: 0.84em;
+    transform: rotate(-16deg);
+    pointer-events: none;
+    z-index: 20;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* --- 5. Festive Greeting Pill --- */
+.xmas-greeting-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.16), rgba(16, 185, 129, 0.16));
+    border: 1px solid rgba(248, 113, 113, 0.28);
+    color: #fca5a5;
+    vertical-align: middle;
+    margin-left: 8px;
+    user-select: none;
+}
+
+html[data-theme="light"] .xmas-greeting-pill {
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.1), rgba(16, 185, 129, 0.12));
+    border-color: rgba(220, 38, 38, 0.25);
+    color: #b91c1c;
+}
+
+/* --- 6. Flying Santa Sleigh & Reindeer --- */
+#xmas-santa-sleigh {
+    position: fixed;
+    top: 76px;
+    left: -300px;
+    width: 230px;
+    height: auto;
+    pointer-events: none;
+    z-index: 44;
+    opacity: 0;
+    filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.25));
+    will-change: transform, opacity;
+}
+
+body.auth-page-mode #xmas-santa-sleigh {
+    top: 18px;
+}
+
+body.chat-fullscreen-mode #xmas-santa-sleigh,
+body.xmas-lesson-focus #xmas-santa-sleigh,
+body.xmas-animations-paused #xmas-santa-sleigh {
+    display: none !important;
+}
+
+#xmas-santa-sleigh.xmas-sleigh-flying {
+    animation: xmas-santa-fly 17s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+@keyframes xmas-santa-fly {
+    0% {
+        opacity: 0;
+        transform: translate3d(-40px, 14px, 0) rotate(-3deg) scale(0.88);
+    }
+    8% {
+        opacity: 0.9;
+    }
+    28% {
+        transform: translate3d(32vw, -10px, 0) rotate(2deg) scale(0.95);
+    }
+    55% {
+        transform: translate3d(62vw, 12px, 0) rotate(-2deg) scale(1);
+    }
+    82% {
+        opacity: 0.88;
+        transform: translate3d(92vw, -12px, 0) rotate(2deg) scale(0.95);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(calc(100vw + 340px), -22px, 0) rotate(-3deg) scale(0.88);
+    }
+}
+
+/* --- 7. Decorative Christmas Trees --- */
+#xmas-corner-tree {
+    position: fixed;
+    bottom: 6px;
+    left: 14px;
+    width: 72px;
+    height: auto;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0.85;
+    filter: drop-shadow(0 4px 14px rgba(16, 185, 129, 0.2));
+    transition: opacity 0.3s ease;
+}
+
+body.chat-fullscreen-mode #xmas-corner-tree,
+body.xmas-lesson-focus #xmas-corner-tree {
+    display: none !important;
+}
+
+.xmas-card-tree {
+    position: absolute;
+    right: 12px;
+    bottom: -4px;
+    width: 68px;
+    height: auto;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.36;
+}
+
+.xmas-tree-star {
+    transform-origin: center;
+    animation: xmas-star-pulse 2.4s ease-in-out infinite;
+}
+
+.xmas-ornament-1 { animation: xmas-twinkle 2.1s ease-in-out infinite 0.1s; }
+.xmas-ornament-2 { animation: xmas-twinkle 2.5s ease-in-out infinite 0.7s; }
+.xmas-ornament-3 { animation: xmas-twinkle 1.9s ease-in-out infinite 1.2s; }
+.xmas-ornament-4 { animation: xmas-twinkle 2.7s ease-in-out infinite 0.4s; }
+
+@keyframes xmas-star-pulse {
+    0%, 100% { opacity: 0.82; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6)); }
+    50% { opacity: 1; filter: drop-shadow(0 0 9px rgba(251, 191, 36, 0.95)); }
+}
+
+/* --- 8. Subtle Non-Intrusive Snow/Effects Toggle Pill --- */
+#xmas-toggle-btn {
+    position: fixed;
+    bottom: 12px;
+    left: 94px;
+    z-index: 48;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    opacity: 0.62;
+    transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+#xmas-toggle-btn:hover {
+    opacity: 1;
+    color: var(--text-primary);
+    transform: translateY(-1px);
+}
+
+body.chat-fullscreen-mode #xmas-toggle-btn {
+    display: none !important;
+}
+
+/* --- Mobile Adjustments (Keep UI Clean & Uncluttered) --- */
+@media (max-width: 640px) {
+    #xmas-santa-sleigh {
+        width: 165px;
+        top: 68px;
+    }
+
+    #xmas-corner-tree {
+        width: 48px;
+        left: 6px;
+        bottom: 4px;
+        opacity: 0.65;
+    }
+
+    #xmas-toggle-btn {
+        left: 60px;
+        bottom: 8px;
+        padding: 4px 8px;
+        font-size: 10px;
+    }
+
+    .xmas-hat-logo {
+        width: 24px;
+        height: 21px;
+        top: -10px;
+        left: -7px;
+    }
+
+    .xmas-greeting-pill {
+        display: none;
+    }
+}
+
+/* --- Respect Reduced Motion Accessibility --- */
+@media (prefers-reduced-motion: reduce) {
+    #xmas-santa-sleigh,
+    .xmas-bulb,
+    .xmas-tree-star,
+    .xmas-ornament-1,
+    .xmas-ornament-2,
+    .xmas-ornament-3,
+    .xmas-ornament-4 {
+        animation: none !important;
+    }
+    #xmas-santa-sleigh {
+        display: none !important;
+    }
+}

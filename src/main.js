@@ -6,6 +6,12 @@ import * as UI from "./ui.js";
 import { initParticles } from "./particles.js";
 import { initGlobalInputProtection } from "./security.js";
 
+// =========================================================================
+// 🎄 CHRISTMAS THEME (Snow, Santa, Trees) — EASY TO REMOVE AFTER CHRISTMAS
+// To remove: delete this import, the 2 calls below, and `src/christmas/`
+// =========================================================================
+import { initChristmasTheme, refreshChristmasUI } from "./christmas/christmas.js";
+
 // Initialize global real-time input sanitization & XSS protection
 initGlobalInputProtection();
 
@@ -262,6 +268,7 @@ async function router() {
 
 function animatePageIn() {
     finishRouteProgressBar();
+    refreshChristmasUI();
     const container = document.getElementById('app-container');
     if (!container) return;
     container.style.transition = 'none';
@@ -317,6 +324,7 @@ function removeCookie(name) {
 // --- Fast App Initialization (Runs immediately without waiting for heavy external scripts) ---
 function initApp() {
     initParticles();
+    initChristmasTheme();
     registerServiceWorker();
     UI.startLiveClassesListener();
 
