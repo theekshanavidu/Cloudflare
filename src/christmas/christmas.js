@@ -158,8 +158,8 @@ function createChristmasTreeSVG(idSuffix = "main") {
 // --- State ---
 let _initialized = false;
 let _snowAnimId = null;
+let _sleighAnimId = null;
 let _sleighTimerId = null;
-let _sleighRepeatId = null;
 let _refreshRafId = null;
 let _isPaused = false;
 
@@ -192,7 +192,6 @@ function startSnowOverlay() {
   let width = 0;
   let height = 0;
   let flakes = [];
-  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Pre-render crisp ❄️ branched crystal sprites once for ultra-smooth 60fps performance
   function buildSnowflakeSprite(strokeColor, glowColor) {
@@ -262,56 +261,77 @@ function startSnowOverlay() {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -20 - Math.random() * 40,
       size,
-      speedY: 0.45 + Math.random() * 0.85 + size * 0.028,
-      driftAmp: 0.25 + Math.random() * 0.6,
-      driftFreq: 0.008 + Math.random() * 0.013,
+      // Pixels per second (frame-rate independent across 30Hz/60Hz/120Hz devices)
+      speedY: 28 + Math.random() * 48 + size * 1.4,
+      driftAmp: 14 + Math.random() * 28,
+      driftFreq: 0.45 + Math.random() * 0.75,
       phase: Math.random() * Math.PI * 2,
       rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.018,
+      rotSpeed: (Math.random() - 0.5) * 1.05,
       alpha: 0.32 + Math.random() * 0.5,
       tint: Math.random() > 0.65 ? "icy" : "white"
     };
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
+    const nextW = window.innerWidth || document.documentElement.clientWidth || 0;
+    const nextH = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (nextW < 1 || nextH < 1) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = nextW;
+    height = nextH;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const targetCount = reducedMotion ? 14 : (width < 768 ? 22 : 46);
+    const targetCount = width < 768 ? 22 : 44;
     if (flakes.length === 0) {
       for (let i = 0; i < targetCount; i++) flakes.push(createFlake(true));
-    } else if (flakes.length < targetCount) {
-      while (flakes.length < targetCount) flakes.push(createFlake(true));
-    } else if (flakes.length > targetCount) {
-      flakes.length = targetCount;
+    } else {
+      if (flakes.length < targetCount) {
+        while (flakes.length < targetCount) flakes.push(createFlake(true));
+      } else if (flakes.length > targetCount) {
+        flakes.length = targetCount;
+      }
+      // Ensure no flakes remain out of bounds after orientation/resize
+      for (let i = 0; i < flakes.length; i++) {
+        if (flakes[i].x > width + 20) flakes[i].x = Math.random() * width;
+        if (flakes[i].y > height + 20) flakes[i].y = Math.random() * height;
+      }
     }
   }
 
   resize();
   window.addEventListener("resize", resize);
 
-  let tick = 0;
-  function renderFrame() {
+  let elapsedSec = 0;
+  let lastTime = 0;
+
+  function renderFrame(now) {
     if (document.hidden || _isPaused) {
       _snowAnimId = null;
+      lastTime = 0;
       return;
     }
 
+    if (width < 1 || height < 1) {
+      resize();
+    }
+
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    elapsedSec += dt;
+
     ctx.clearRect(0, 0, width, height);
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    tick += 1;
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
-      if (!reducedMotion) {
-        f.y += f.speedY;
-        f.x += Math.sin(tick * f.driftFreq + f.phase) * f.driftAmp;
-        f.rot += f.rotSpeed;
-      }
+      f.y += f.speedY * dt;
+      f.x += Math.sin(elapsedSec * f.driftFreq + f.phase) * f.driftAmp * dt;
+      f.rot += f.rotSpeed * dt;
 
       if (f.y > height + 20) {
         flakes[i] = createFlake(false);
@@ -333,16 +353,12 @@ function startSnowOverlay() {
     }
 
     ctx.globalAlpha = 1;
-
-    if (!reducedMotion) {
-      _snowAnimId = requestAnimationFrame(renderFrame);
-    } else {
-      _snowAnimId = null;
-    }
+    _snowAnimId = requestAnimationFrame(renderFrame);
   }
 
   const ensureRunning = () => {
     if (!_snowAnimId && !document.hidden && !_isPaused) {
+      lastTime = 0;
       _snowAnimId = requestAnimationFrame(renderFrame);
     }
   };
@@ -350,13 +366,15 @@ function startSnowOverlay() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) ensureRunning();
   });
+  window.addEventListener("focus", ensureRunning);
+  window.addEventListener("pageshow", ensureRunning);
 
   window.__xmasEnsureSnow = ensureRunning;
   window.__xmasClearSnow = () => ctx.clearRect(0, 0, width, height);
   ensureRunning();
 }
 
-// --- 2. Santa & Reindeer Sleigh Flight ---
+// --- 2. Santa & Reindeer Sleigh Flight (rAF-driven for all devices) ---
 function initSantaSleigh() {
   let sleigh = document.getElementById("xmas-santa-sleigh");
   if (!sleigh) {
@@ -366,26 +384,108 @@ function initSantaSleigh() {
     document.body.appendChild(sleigh);
   }
 
-  const triggerFlight = () => {
+  const FLIGHT_DURATION_SEC = 16;
+  const REST_DELAY_MS = 22000;
+  let flightElapsed = 0;
+  let lastFrame = 0;
+
+  function hideSleigh() {
+    sleigh.style.opacity = "0";
+    sleigh.style.transform = "translate3d(-320px, 0, 0)";
+  }
+
+  function stepFlight(now) {
     if (
       _isPaused ||
       document.hidden ||
       document.body.classList.contains("chat-fullscreen-mode") ||
       document.body.classList.contains("xmas-lesson-focus")
     ) {
+      _sleighAnimId = null;
+      lastFrame = 0;
+      hideSleigh();
+      scheduleNextFlight(8000);
       return;
     }
-    sleigh.classList.remove("xmas-sleigh-flying");
-    // Force reflow so keyframe animation restarts cleanly
-    void sleigh.offsetWidth;
-    sleigh.classList.add("xmas-sleigh-flying");
+
+    if (!lastFrame) lastFrame = now;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+    flightElapsed += dt;
+
+    const progress = Math.min(1, flightElapsed / FLIGHT_DURATION_SEC);
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const sleighWidth = sleigh.offsetWidth || (vw < 640 ? 165 : 230);
+
+    const startX = -sleighWidth - 40;
+    const endX = vw + 60;
+    const x = startX + progress * (endX - startX);
+    const y = Math.sin(progress * Math.PI * 3.5) * 14;
+    const rot = Math.cos(progress * Math.PI * 3.5) * 2.6;
+    const scale = 0.92 + Math.sin(progress * Math.PI) * 0.08;
+
+    let opacity = 0.9;
+    if (progress < 0.08) {
+      opacity = (progress / 0.08) * 0.9;
+    } else if (progress > 0.9) {
+      opacity = ((1 - progress) / 0.1) * 0.9;
+    }
+
+    sleigh.style.opacity = opacity.toFixed(3);
+    sleigh.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+
+    if (progress < 1) {
+      _sleighAnimId = requestAnimationFrame(stepFlight);
+    } else {
+      _sleighAnimId = null;
+      lastFrame = 0;
+      hideSleigh();
+      scheduleNextFlight(REST_DELAY_MS);
+    }
+  }
+
+  function startFlight() {
+    if (_sleighAnimId) return;
+    if (
+      _isPaused ||
+      document.hidden ||
+      document.body.classList.contains("chat-fullscreen-mode") ||
+      document.body.classList.contains("xmas-lesson-focus")
+    ) {
+      scheduleNextFlight(8000);
+      return;
+    }
+    flightElapsed = 0;
+    lastFrame = 0;
+    _sleighAnimId = requestAnimationFrame(stepFlight);
+  }
+
+  function scheduleNextFlight(delayMs) {
+    clearTimeout(_sleighTimerId);
+    _sleighTimerId = setTimeout(startFlight, delayMs);
+  }
+
+  const ensureSleigh = () => {
+    if (!_sleighAnimId && !_isPaused && !document.hidden) {
+      scheduleNextFlight(1800);
+    }
   };
 
-  clearTimeout(_sleighTimerId);
-  clearInterval(_sleighRepeatId);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ensureSleigh();
+  });
 
-  _sleighTimerId = setTimeout(triggerFlight, 2200);
-  _sleighRepeatId = setInterval(triggerFlight, 38000);
+  window.__xmasEnsureSleigh = ensureSleigh;
+  window.__xmasStopSleigh = () => {
+    clearTimeout(_sleighTimerId);
+    if (_sleighAnimId) {
+      cancelAnimationFrame(_sleighAnimId);
+      _sleighAnimId = null;
+    }
+    hideSleigh();
+  };
+
+  scheduleNextFlight(2000);
 }
 
 // --- 3. Ambient Corner Tree & Subtle Snow Toggle ---
@@ -421,10 +521,12 @@ function initCornerTreeAndToggle() {
       localStorage.setItem(STORAGE_PAUSE_KEY, _isPaused ? "1" : "0");
     } catch (e) {}
     syncToggleUI();
-    if (_isPaused && window.__xmasClearSnow) {
-      window.__xmasClearSnow();
-    } else if (!_isPaused && window.__xmasEnsureSnow) {
-      window.__xmasEnsureSnow();
+    if (_isPaused) {
+      if (window.__xmasClearSnow) window.__xmasClearSnow();
+      if (window.__xmasStopSleigh) window.__xmasStopSleigh();
+    } else {
+      if (window.__xmasEnsureSnow) window.__xmasEnsureSnow();
+      if (window.__xmasEnsureSleigh) window.__xmasEnsureSleigh();
     }
   };
 }

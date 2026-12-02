@@ -167,12 +167,13 @@ html[data-theme="light"] .xmas-greeting-pill {
 #xmas-santa-sleigh {
     position: fixed;
     top: 76px;
-    left: -300px;
+    left: 0;
     width: 230px;
     height: auto;
     pointer-events: none;
     z-index: 44;
     opacity: 0;
+    transform: translate3d(-320px, 0, 0);
     filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.25));
     will-change: transform, opacity;
 }
@@ -185,34 +186,6 @@ body.chat-fullscreen-mode #xmas-santa-sleigh,
 body.xmas-lesson-focus #xmas-santa-sleigh,
 body.xmas-animations-paused #xmas-santa-sleigh {
     display: none !important;
-}
-
-#xmas-santa-sleigh.xmas-sleigh-flying {
-    animation: xmas-santa-fly 17s cubic-bezier(0.37, 0, 0.63, 1) forwards;
-}
-
-@keyframes xmas-santa-fly {
-    0% {
-        opacity: 0;
-        transform: translate3d(-40px, 14px, 0) rotate(-3deg) scale(0.88);
-    }
-    8% {
-        opacity: 0.9;
-    }
-    28% {
-        transform: translate3d(32vw, -10px, 0) rotate(2deg) scale(0.95);
-    }
-    55% {
-        transform: translate3d(62vw, 12px, 0) rotate(-2deg) scale(1);
-    }
-    82% {
-        opacity: 0.88;
-        transform: translate3d(92vw, -12px, 0) rotate(2deg) scale(0.95);
-    }
-    100% {
-        opacity: 0;
-        transform: translate3d(calc(100vw + 340px), -22px, 0) rotate(-3deg) scale(0.88);
-    }
 }
 
 /* --- 7. Decorative Christmas Trees --- */
@@ -324,21 +297,5 @@ body.chat-fullscreen-mode #xmas-toggle-btn {
 
     .xmas-greeting-pill {
         display: none;
-    }
-}
-
-/* --- Respect Reduced Motion Accessibility --- */
-@media (prefers-reduced-motion: reduce) {
-    #xmas-santa-sleigh,
-    .xmas-bulb,
-    .xmas-tree-star,
-    .xmas-ornament-1,
-    .xmas-ornament-2,
-    .xmas-ornament-3,
-    .xmas-ornament-4 {
-        animation: none !important;
-    }
-    #xmas-santa-sleigh {
-        display: none !important;
     }
 }
