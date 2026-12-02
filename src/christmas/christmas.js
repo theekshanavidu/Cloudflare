@@ -194,20 +194,82 @@ function startSnowOverlay() {
   let flakes = [];
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Pre-render crisp ❄️ branched crystal sprites once for ultra-smooth 60fps performance
+  function buildSnowflakeSprite(strokeColor, glowColor) {
+    const dim = 48; // 2x crisp sprite canvas
+    const off = document.createElement("canvas");
+    off.width = dim;
+    off.height = dim;
+    const octx = off.getContext("2d");
+    const c = dim / 2;
+    const R = 18;
+
+    octx.translate(c, c);
+    octx.strokeStyle = strokeColor;
+    octx.fillStyle = strokeColor;
+    octx.lineWidth = 2.1;
+    octx.lineCap = "round";
+    octx.lineJoin = "round";
+    octx.shadowColor = glowColor;
+    octx.shadowBlur = 4;
+
+    for (let i = 0; i < 6; i++) {
+      octx.save();
+      octx.rotate((i * Math.PI) / 3);
+
+      // Main crystal arm
+      octx.beginPath();
+      octx.moveTo(0, 0);
+      octx.lineTo(0, -R);
+      octx.stroke();
+
+      // Outer chevron branches
+      octx.beginPath();
+      octx.moveTo(-4.6, -R * 0.82);
+      octx.lineTo(0, -R * 0.62);
+      octx.lineTo(4.6, -R * 0.82);
+      octx.stroke();
+
+      // Inner chevron branches
+      octx.beginPath();
+      octx.moveTo(-3.2, -R * 0.48);
+      octx.lineTo(0, -R * 0.33);
+      octx.lineTo(3.2, -R * 0.48);
+      octx.stroke();
+
+      octx.restore();
+    }
+
+    // Center crystal hub
+    octx.beginPath();
+    octx.arc(0, 0, 1.8, 0, Math.PI * 2);
+    octx.fill();
+
+    return off;
+  }
+
+  const sprites = {
+    darkWhite: buildSnowflakeSprite("rgba(255, 255, 255, 0.95)", "rgba(255, 255, 255, 0.45)"),
+    darkIcy: buildSnowflakeSprite("rgba(186, 230, 253, 0.95)", "rgba(56, 189, 248, 0.5)"),
+    lightIcy: buildSnowflakeSprite("rgba(56, 189, 248, 0.85)", "rgba(14, 165, 233, 0.35)"),
+    lightSlate: buildSnowflakeSprite("rgba(100, 116, 139, 0.72)", "rgba(148, 163, 184, 0.25)")
+  };
+
   function createFlake(randomY = false) {
     const isMobile = width < 768;
-    const radius = 1.2 + Math.random() * (isMobile ? 2.1 : 2.6);
+    const size = (isMobile ? 8 : 9) + Math.random() * (isMobile ? 8 : 10);
     return {
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -10 - Math.random() * 40,
-      r: radius,
-      speedY: 0.45 + Math.random() * 0.95 + radius * 0.14,
-      driftAmp: 0.25 + Math.random() * 0.65,
-      driftFreq: 0.008 + Math.random() * 0.014,
+      y: randomY ? Math.random() * height : -20 - Math.random() * 40,
+      size,
+      speedY: 0.45 + Math.random() * 0.85 + size * 0.028,
+      driftAmp: 0.25 + Math.random() * 0.6,
+      driftFreq: 0.008 + Math.random() * 0.013,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.28 + Math.random() * 0.52,
-      isCrystal: Math.random() > 0.84,
-      tint: Math.random() > 0.72 ? "icy" : "white"
+      rot: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() - 0.5) * 0.018,
+      alpha: 0.32 + Math.random() * 0.5,
+      tint: Math.random() > 0.65 ? "icy" : "white"
     };
   }
 
@@ -219,7 +281,7 @@ function startSnowOverlay() {
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const targetCount = reducedMotion ? 16 : (width < 768 ? 24 : 52);
+    const targetCount = reducedMotion ? 14 : (width < 768 ? 22 : 46);
     if (flakes.length === 0) {
       for (let i = 0; i < targetCount; i++) flakes.push(createFlake(true));
     } else if (flakes.length < targetCount) {
@@ -231,19 +293,6 @@ function startSnowOverlay() {
 
   resize();
   window.addEventListener("resize", resize);
-
-  function drawCrystal(x, y, r) {
-    ctx.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const a = (i * Math.PI) / 3;
-      const dx = Math.cos(a) * r * 1.45;
-      const dy = Math.sin(a) * r * 1.45;
-      ctx.moveTo(x - dx, y - dy);
-      ctx.lineTo(x + dx, y + dy);
-    }
-    ctx.lineWidth = 0.85;
-    ctx.stroke();
-  }
 
   let tick = 0;
   function renderFrame() {
@@ -261,30 +310,29 @@ function startSnowOverlay() {
       if (!reducedMotion) {
         f.y += f.speedY;
         f.x += Math.sin(tick * f.driftFreq + f.phase) * f.driftAmp;
+        f.rot += f.rotSpeed;
       }
 
-      if (f.y > height + 12) {
+      if (f.y > height + 20) {
         flakes[i] = createFlake(false);
         continue;
       }
-      if (f.x > width + 12) f.x = -12;
-      if (f.x < -12) f.x = width + 12;
+      if (f.x > width + 20) f.x = -20;
+      if (f.x < -20) f.x = width + 20;
 
-      const color = isLight
-        ? (f.tint === "icy" ? `rgba(56, 189, 248, ${f.alpha * 0.72})` : `rgba(148, 163, 184, ${f.alpha * 0.55})`)
-        : (f.tint === "icy" ? `rgba(186, 230, 253, ${f.alpha})` : `rgba(255, 255, 255, ${f.alpha})`);
+      const sprite = isLight
+        ? (f.tint === "icy" ? sprites.lightIcy : sprites.lightSlate)
+        : (f.tint === "icy" ? sprites.darkIcy : sprites.darkWhite);
 
-      ctx.fillStyle = color;
-      ctx.strokeStyle = color;
-
-      if (f.isCrystal && f.r > 2) {
-        drawCrystal(f.x, f.y, f.r);
-      } else {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+      ctx.restore();
     }
+
+    ctx.globalAlpha = 1;
 
     if (!reducedMotion) {
       _snowAnimId = requestAnimationFrame(renderFrame);
